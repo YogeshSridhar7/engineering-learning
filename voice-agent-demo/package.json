@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build && tsc -p tsconfig.server.json",
     "start": "node --env-file-if-exists=.env dist-server/index.js",
     "test": "vitest run",
+    "test:api": "playwright test --config=playwright.api.config.ts",
     "test:e2e": "playwright test",
     "test:watch": "vitest",
     "typecheck": "tsc -b && tsc -p tsconfig.server.json --noEmit",

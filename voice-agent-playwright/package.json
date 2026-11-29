@@ -4,14 +4,21 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:e2e": "playwright test --project=e2e",
+    "test:bdd": "cucumber-js --require-module tsx/cjs --require \"bdd/support/**/*.ts\" --require \"bdd/step-definitions/**/*.ts\" --format progress \"bdd/features/**/*.feature\"",
+    "test:api": "playwright test --project=api-testing",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
     "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   }
 }

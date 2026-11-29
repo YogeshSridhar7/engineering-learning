@@ -34,10 +34,18 @@ Open `http://localhost:5173`. The API health endpoint is
 
 ```sh
 npm test
+npm run test:api
 npm run test:e2e
 npm run typecheck
 npm run lint
 npm run build
+```
+
+The HTTP integration suite runs against a local Fastify server and checks
+health readiness and source creation, listing, deletion, and invalid input:
+
+```sh
+npm run test:api
 ```
 
 The automated voice-to-transcript journey can also be run by itself:
@@ -52,7 +60,7 @@ in the conversation transcript. It does not record physical microphone audio
 or validate the browser's speech-recognition accuracy; those require a manual
 microphone check in a supported browser. For the recommended prerecorded-WAV
 Chromium test layer and its Web Speech API limitations, see
-[the voice-agent audio testing guide](../voice-agents/voice-agent-audio-testing.md).
+[the voice-agent audio testing guide](docs/voice-agent-audio-testing.md).
 
 Start the built API:
 

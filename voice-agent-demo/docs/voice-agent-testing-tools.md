@@ -64,7 +64,7 @@ The demo already has React + TypeScript, Fastify, Vitest, and Playwright. Its
 Playwright test injects a fake browser recognition result, then calls the real
 session API and checks the answer, evidence, and synthesized text. It does
 **not** test microphone audio or recognition accuracy
-([current E2E test](../voice-agent-demo/e2e/learning-session.spec.ts),
+([current E2E test](../e2e/learning-session.spec.ts),
 [audio testing guide](./voice-agent-audio-testing.md)).
 
 Recommended incremental approach:
@@ -81,7 +81,7 @@ Recommended incremental approach:
    [context permissions](https://playwright.dev/docs/api/class-browsercontext#browser-context-grant-permissions),
    and [Chromium fake audio switches](https://chromium.googlesource.com/chromium/src/+/main/media/base/media_switches.cc).
 3. **For repeatable STT quality checks, add an audio-file adapter.** The current
-   [`SpeechInputAdapter`](../voice-agent-demo/src/speech-adapters.ts) consumes
+   [`SpeechInputAdapter`](../src/speech-adapters.ts) consumes
    browser recognition events; introduce a replaceable boundary that accepts
    audio and returns a transcript if you want to test a specific production
    recognizer with fixture audio. Test known audio/transcript pairs directly
@@ -97,7 +97,7 @@ Recommended incremental approach:
    calls are added, use a staging number and a separate telephony test gate.
 
 The demo currently uses browser Web Speech APIs and does not place calls
-([project README](../voice-agent-demo/README.md)). A browser fake-audio test can
+([project README](../README.md)). A browser fake-audio test can
 still be useful as an integration smoke test, but browser recognition can rely
 on vendor services and is not guaranteed to behave deterministically in
 headless CI ([existing caveat and setup](./voice-agent-audio-testing.md)).

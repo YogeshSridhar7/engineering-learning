@@ -1,0 +1,20 @@
+{
+  "agents": [
+    {
+      "id": "care-connect-uk",
+      "goal": "The CareConnect UK website allows a patient to submit an appointment request containing the following information:\n- First name and last name: identifies the person submitting the request.\n- Contact number: provides a telephone number for follow-up.\n- Reason for contacting the practice: explains why the patient is requesting contact or an appointment.\n- Preferred contact method: records how the patient would prefer the practice to respond.\n- Preferred day and time: captures the patient's preferred timing for contact or an appointment.\n- Optional notes: allows the patient to provide additional context where useful.",
+      "channel": "Web",
+      "voice": "Tessa",
+      "voiceSpeedClicks": 5,
+      "knowledgeSources": [
+        "CareConnect_UK_Company_URL",
+        "CareConnect_UK_Company_Brief_Index_Optimized PDF"
+      ],
+      "tools": [
+        "Send an email (Gmail) Send an",
+        "Check availability (Google",
+        "Book a meeting (Google"
+      ]
+    }
+  ]
+}

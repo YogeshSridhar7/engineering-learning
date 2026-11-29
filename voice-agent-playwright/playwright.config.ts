@@ -1,21 +1,33 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests',
-  timeout: 240_000,
+  testDir: '.',
+  timeout: 400_000,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
   workers: 1,
   reporter: 'html',
   use: {
-    headless: false,
+    headless: true,
     trace: 'retain-on-failure',
   },
   projects: [
     {
-      name: 'chromium',
-      use: { browserName: 'chromium' },
+      name: 'e2e',
+      testMatch: '**/e2e/**/*.spec.ts',
+      use: {
+        browserName: 'chromium',
+        storageState: 'playwright/.auth/user.json',
+      },
+    },
+    {
+      name: 'api-testing',
+      testMatch: '**/api-testing/**/*.spec.ts',
+      use: {
+        storageState: undefined,
+        trace: 'off',
+      },
     },
   ],
 });
