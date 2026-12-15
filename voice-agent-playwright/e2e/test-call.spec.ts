@@ -1,11 +1,9 @@
-import { expect, test } from '@playwright/test';
-import { TestCallPage } from './pages/test-call-page';
+import { expect, test } from './fixtures';
 import { getAgentUrl } from '../utils/agent-url';
 
-test('make a test call', async ({ page }) => {
+test('make a test call', async ({ page, testCallPage }) => {
   await page.goto(getAgentUrl());
 
-  const testCallPage = new TestCallPage(page);
   await expect(testCallPage.testCallButton).toBeVisible({ timeout: 60_000 });
   await testCallPage.startTestCall();
 });

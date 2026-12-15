@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export type AgentScenario = {
   id: string;
@@ -53,6 +53,23 @@ export class CreateAgentPage {
     }
 
     await this.page.getByRole('button', { name: 'Create Agent' }).click();
+  }
+
+  async openCreatedAgent(): Promise<string> {
+    await expect(this.readyDialog).toBeVisible();
+    await expect(this.readyDialog).toContainText(/is ready/i, { timeout: 180_000 });
+    await this.openAgentButton.click();
+    await expect(this.readyDialog).toBeHidden();
+
+    const agentHeading = this.page.getByRole('heading', { name: /^Agent\s+.+$/i });
+    await expect(agentHeading).toBeVisible({ timeout: 30_000 });
+    const headingText = (await agentHeading.innerText()).trim();
+    const agentName = headingText.match(/^Agent\s+(.+)$/i)?.[1]?.trim();
+    if (!agentName) {
+      throw new Error(`Could not extract the created agent name from heading "${headingText}".`);
+    }
+
+    return agentName;
   }
 
   async closeReadyDialog(): Promise<void> {

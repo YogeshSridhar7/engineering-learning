@@ -7,9 +7,10 @@ Playwright page objects to keep UI selectors out of test scenarios.
 
 | Area | Purpose |
 |---|---|
-| [`bdd/features/`](./bdd/features/) | Gherkin business scenarios executed with Cucumber.js and Playwright |
+| [`bdd/features/`](./bdd/features/) | Optional Gherkin scenarios executed with Cucumber.js |
 | [`bdd/step-definitions/`](./bdd/step-definitions/) | Glue between Gherkin steps and page objects |
 | [`e2e/`](./e2e/) | Browser-based user journeys |
+| [`e2e/fixtures.ts`](./e2e/fixtures.ts) | Test-scoped fixtures that construct page objects |
 | [`e2e/pages/`](./e2e/pages/) | Page objects that own locators and user interactions |
 | [`e2e/data/`](./e2e/data/) | Scenario data for data-driven browser tests |
 | [`api-testing/`](./api-testing/) | Explicitly enabled employer contact API test |
@@ -19,101 +20,101 @@ Current browser workflows:
 
 | Workflow | Spec |
 |---|---|
-| Create an agent | [`bdd/features/create-agent.feature`](./bdd/features/create-agent.feature) |
+| Create a routine draft using the existing Tessa agent | [`e2e/routine.spec.ts`](./e2e/routine.spec.ts) |
 | Update the knowledge base | [`e2e/knowledge-base.spec.ts`](./e2e/knowledge-base.spec.ts) |
 | Make a test call | [`e2e/test-call.spec.ts`](./e2e/test-call.spec.ts) |
 | Check conversations | [`e2e/conversation.spec.ts`](./e2e/conversation.spec.ts) |
-| Check the routine | [`e2e/routine.spec.ts`](./e2e/routine.spec.ts) |
 
-Page objects such as [`CreateAgentPage`](./e2e/pages/create-agent-page.ts)
-encapsulate accessible locators and UI actions. The Gherkin feature describes
-the business scenario, and step definitions connect it to the page object.
-Other Playwright specs describe their scenario and assertions directly. Shared
-non-page helpers live in `utils/`.
+Page objects such as [`CreateAgentPage`](./e2e/pages/create-agent-page.ts) and
+[`RoutinePage`](./e2e/pages/routine-page.ts) encapsulate accessible locators
+and UI actions. The routine journey reuses the existing **Tessa** agent; it
+does not create an agent. This avoids provisioning another cloud agent on each
+routine test run. Shared non-page helpers live in `utils/`.
 
 ## Install and configure
 
-Use Node.js 24 LTS (Cucumber 13 supports Node 22, 24, and 26+; Node 25 is not
-supported).
+Use Node.js 24 LTS for this package. The `.nvmrc` file pins that version because
+Cucumber 13 does not support Node 25.
 
 From this directory:
 
 ```sh
 npm ci
 npx playwright install chromium
-export AGENT_URL="https://your-agent-page-url"
 ```
 
-`AGENT_URL` must be the HTTPS URL of the agent application. The URL helper
-validates this before navigation.
+NVM is configured to select the version from `.nvmrc` when you enter this
+package directory. Open a new VS Code terminal, change to this directory, and
+confirm `node --version` reports `v24`. You do not need to specify a Node
+version in each test command.
 
-## Save browser authentication state
+Set `AGENT_URL` in your local CLI environment before running the commands
+below. Do not put your employer's URL in this README or commit it. The value
+must be the HTTPS URL of the agent application.
 
-The E2E project reuses a saved browser session so tests do not repeat sign-in:
+## 1. Save browser authentication (once)
+
+Run this once from `voice-agent-playwright/`. `playwright open` launches a
+visible browser without starting Codegen:
 
 ```sh
 mkdir -p playwright/.auth
-npx playwright codegen --browser chromium \
+npx playwright open --browser chromium \
   --save-storage=playwright/.auth/user.json \
   "$AGENT_URL"
 ```
 
-Sign in and complete any verification in the opened browser, then close it.
-Check that the file exists without displaying its contents:
-
-```sh
-test -s playwright/.auth/user.json && echo "Auth state saved"
-```
+Complete sign-in and any verification, wait until the app is fully loaded, then
+close the browser normally so Playwright saves the storage state.
 
 The auth file is ignored by Git and contains session credentials. Never commit,
 share, or print it. Refresh the saved state if the session expires.
 
-## Run tests
+Playwright E2E specs inherit this state from the shared `e2e` project
+configuration. Cucumber UI scenarios load the same file through the shared
+auth-state path helper. New UI tests should use the Playwright `page` fixture;
+do not create a separate browser context without passing this storage state.
+API tests intentionally do not use browser authentication.
+
+## 2. Run the create-agent test in headed mode
+
+Run from `voice-agent-playwright/` after saving authentication state. This
+scenario creates a cloud agent, so run it only when you intend to provision one
+in the approved sandbox account.
 
 ```sh
-npm test
-npm run test:e2e
-npm run test:bdd
-npm run test:api
-npm run test:bdd -- --tags @agent-creation
-npm run typecheck
+HEADED=true npm run test:bdd -- --tags @agent-creation
 ```
 
-The create-agent journey is run by Cucumber.js from its feature file and is not
-duplicated in the regular Playwright project. The tag command runs that feature
-alone. `npm run test:bdd` runs all Gherkin scenarios. **BDD execution can
-create an agent in the configured account**; use an approved test account.
-For a parse and step-binding check without browser actions, run
-`npm run test:bdd -- --dry-run`.
+## 3. Run the routine test in headed mode
 
-The regular `npm test` and `npm run test:e2e` commands run Playwright specs;
-they do not execute the Cucumber feature files.
-
-The employer API test is skipped by default. To run it, configure the endpoint,
-API key, and an employer-approved test phone as described in
-[`api-testing/README.md`](./api-testing/README.md), then run:
+This reuses the existing Tessa agent; it does not create an agent or publish
+the routine. It creates an unpublished draft and attempts to delete it
+afterward.
 
 ```sh
-RUN_EMPLOYER_API_TEST=true npm run test:api
+npm run test:e2e -- e2e/routine.spec.ts --headed
 ```
+
+Both test commands load the saved authentication state from
+`playwright/.auth/user.json`.
 
 The browser suite runs serially because these workflows operate on a shared
 external account and some can create or modify real agent data. Use a dedicated
 test account and safe test data. The test-call workflow can initiate a real
 call; do not run it against a production workflow.
 
-The knowledge-base, conversation, and routine specs are intentionally skipped
-until their complete journeys and outcome assertions have been implemented.
-The test-call workflow likewise needs an approved test environment before
-being run.
+The knowledge-base and conversation specs are intentionally skipped until
+their complete journeys and outcome assertions have been implemented. The
+test-call workflow likewise needs an approved test environment before being
+run.
 
-## Why use Gherkin and Cucumber?
+## Optional Gherkin and Cucumber
 
-Gherkin expresses a user journey in a format that product, QA, and engineering
-can review together. Cucumber.js discovers the `.feature` file and binds each
-`Given` / `When` / `Then` step to TypeScript step definitions. Those definitions
-call the same page objects used by Playwright, so UI selectors remain out of
-the feature.
+Gherkin can express a user journey in a format that product, QA, and
+engineering can review together. Cucumber.js discovers the `.feature` file
+and binds each `Given` / `When` / `Then` step to TypeScript step definitions.
+Those definitions call page objects so UI selectors remain out of the feature.
 
 This improves shared understanding and makes acceptance scenarios easier to
 trace to browser checks. It also adds another layer and vocabulary to maintain,
@@ -122,35 +123,27 @@ engineering-only checks, a direct Playwright spec is usually simpler.
 
 ## Add a browser workflow
 
-For a shared business journey, add a `.feature` under `bdd/features/`, its
-step definitions under `bdd/step-definitions/`, and UI actions in a page object
-under `e2e/pages/`. For a lower-level browser check, add a `*.spec.ts` under
-`e2e/`. Keep data in `e2e/data/` and reusable non-page helpers in `utils/`.
+For a direct browser journey, add a `*.spec.ts` under `e2e/` and put UI actions
+in a page object under `e2e/pages/`. Keep data in `e2e/data/` and reusable
+non-page helpers in `utils/`. Use Gherkin only when its cross-functional
+readability provides value.
 Prefer accessible locators and observable outcomes; avoid fixed sleeps and
 brittle implementation selectors.
 
-To record browser interactions, use codegen with the saved session and write
-to a temporary file so an existing spec is not overwritten:
+Import `test` and `expect` from `./fixtures` in E2E specs. Request the needed
+page object fixture (for example, `{ page, routinePage }`) in the test
+arguments; fixtures construct page objects from Playwright's built-in `page`
+fixture. This is test-scoped and keeps the configured authentication behavior.
 
-```sh
-npx playwright codegen --browser chromium \
-  --load-storage=playwright/.auth/user.json \
-  --target=playwright-test \
-  --output=/tmp/recorded-flow.spec.ts \
-  "$AGENT_URL"
-```
-
-Inspect generated code for passwords, verification codes, private customer
-data, and other sensitive values before using it. Transfer the intent into the
-page object and spec rather than keeping raw generated code.
+For a new browser workflow, capture interactions with Playwright Codegen if
+useful, then move the relevant interactions into a page object and spec. The
+authentication setup above uses `playwright open`, not Codegen.
 
 ## Create-agent scenario data
 
-The create-agent step definitions read configurations from
-[`e2e/data/agents.json`](./e2e/data/agents.json). The feature's configuration
-ID (`care-connect-uk`) must match an `id` in that file. Keep the business
-scenario in Gherkin and its detailed configuration in JSON to avoid long
-technical values in the feature.
+Agent-creation tests read their configuration from
+[`e2e/data/agents.json`](./e2e/data/agents.json). The routine test does not use
+that configuration because it reuses the existing Tessa agent.
 
 For a reusable prompt that creates tests for new functionality, see
 [`../prompts/e2e-test-generation-prompt.md`](../prompts/e2e-test-generation-prompt.md).

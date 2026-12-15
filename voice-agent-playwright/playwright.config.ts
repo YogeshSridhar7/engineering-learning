@@ -1,8 +1,9 @@
 import { defineConfig } from '@playwright/test';
+import { authStatePath } from './utils/auth-state';
 
 export default defineConfig({
   testDir: '.',
-  timeout: 400_000,
+  timeout: 80_000,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
@@ -11,6 +12,10 @@ export default defineConfig({
   use: {
     headless: true,
     trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    launchOptions: {
+      slowMo: Number(process.env.PLAYWRIGHT_SLOW_MO_MS ?? 0),
+    },
   },
   projects: [
     {
@@ -18,7 +23,7 @@ export default defineConfig({
       testMatch: '**/e2e/**/*.spec.ts',
       use: {
         browserName: 'chromium',
-        storageState: 'playwright/.auth/user.json',
+        storageState: authStatePath,
       },
     },
     {
