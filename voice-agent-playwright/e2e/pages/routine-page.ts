@@ -85,7 +85,10 @@ export class RoutinePage {
   }
 
   async connectStartToAgent(agentName: string): Promise<void> {
-    await this.startNode.getByRole('button', { name: /^Start$/ }).click();
+    await this.page.getByRole('button', { name: 'Fit View' }).click();
+    const startButton = this.startNode.getByRole('button', { name: /^Start$/ });
+    await startButton.scrollIntoViewIfNeeded();
+    await startButton.click();
     await this.selectNextStep(
       'Start step settings',
       `Agent · Voice · ${agentName}`,
@@ -108,6 +111,7 @@ export class RoutinePage {
 
     const nextStep = settingsPanel.getByRole('combobox', { name: 'Next goes to' });
     await expect(nextStep).toBeVisible();
+    await nextStep.scrollIntoViewIfNeeded();
     await nextStep.click();
     const option = this.page.getByRole('option', { name: optionName, exact: true });
     await expect(option).toBeVisible();
